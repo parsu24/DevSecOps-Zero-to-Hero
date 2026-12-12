@@ -58,6 +58,7 @@ jobs:
           secrets: |
             aws/creds/terraform-role access_key | AWS_ACCESS_KEY_ID ;
             aws/creds/terraform-role secret_key | AWS_SECRET_ACCESS_KEY
+            aws/creds/terraform-role security_token | AWS_SESSION_TOKEN
 
       # 4. Check credentials without printing secrets
       - name: Check AWS Credentials
@@ -83,6 +84,7 @@ jobs:
         with:
           aws-access-key-id: ${{ env.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ env.AWS_SESSION_TOKEN }}
           aws-region: us-west-2
 
       # 6. Verify AWS identity
