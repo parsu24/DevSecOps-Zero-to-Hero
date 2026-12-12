@@ -1,5 +1,11 @@
+
 name: Terraform Deployment
-on: [push]
+
+on:
+  push:
+    branches:
+      - main
+      - test
 
 permissions:
   id-token: write
@@ -8,12 +14,14 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+
     defaults:
       run:
         working-directory: ./terraform
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
       - name: Fetch Keys from Vault
         uses: hashicorp/vault-action@v3
@@ -21,11 +29,22 @@ jobs:
           url: http://34.213.120.57:8200
           role: gh-actions-role
           method: jwt
+          jwtGithubAudience: https://github.com/parsu24/DevSecOps-Zero-to-Hero
+          exportEnv: true
+          exportToken: false
           secrets: |
             aws/creds/terraform-role access_key | AWS_ACCESS_KEY_ID ;
             aws/creds/terraform-role secret_key | AWS_SECRET_ACCESS_KEY
 
-      - uses: hashicorp/setup-terraform@v3
-      - run: terraform init
-      - run: terraform plan
-      - run: terraform apply -auto-approve
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Terraform Plan
+        run: terraform plan
+
+      - name: Terraform Apply
+        run: terraform apply -auto-approve
+```
