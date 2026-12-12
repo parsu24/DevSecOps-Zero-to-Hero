@@ -5,7 +5,6 @@ on:
   push:
     branches:
       - main
-      - test
     paths:
       - 'terraform/**'
       - '.github/workflows/infra-create.yml'
@@ -30,8 +29,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # 2. Debug GitHub OIDC claims
-      # This prints only sub and aud, never the JWT itself.
+      # 2. Debug OIDC claims
       - name: Debug GitHub OIDC Claims
         uses: actions/github-script@v7
         with:
@@ -40,15 +38,14 @@ jobs:
               'https://github.com/parsu24/DevSecOps-Zero-to-Hero'
             );
 
-            const payload = token.split('.')[1];
             const claims = JSON.parse(
-              Buffer.from(payload, 'base64url').toString()
+              Buffer.from(token.split('.')[1], 'base64url').toString()
             );
 
             core.info(`Subject: ${claims.sub}`);
             core.info(`Audience: ${JSON.stringify(claims.aud)}`);
 
-      # 3. Authenticate with Vault and retrieve AWS credentials
+      # 3. Get AWS credentials from Vault
       - name: Fetch AWS Credentials from Vault
         uses: hashicorp/vault-action@v3
         with:
@@ -62,31 +59,52 @@ jobs:
             aws/creds/terraform-role access_key | AWS_ACCESS_KEY_ID ;
             aws/creds/terraform-role secret_key | AWS_SECRET_ACCESS_KEY
 
-      # 4. Configure Terraform
+      # 4. Check credentials without printing secrets
+      - name: Check AWS Credentials
+        shell: bash
+        run: |
+          if [ -n "$AWS_ACCESS_KEY_ID" ]; then
+            echo "AWS_ACCESS_KEY_ID is set"
+          else
+            echo "AWS_ACCESS_KEY_ID is missing"
+            exit 1
+          fi
+
+          if [ -n "$AWS_SECRET_ACCESS_KEY" ]; then
+            echo "AWS_SECRET_ACCESS_KEY is set"
+          else
+            echo "AWS_SECRET_ACCESS_KEY is missing"
+            exit 1
+          fi
+
+      # 5. Configure AWS CLI
+      - name: Configure AWS CLI
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ env.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-west-2
+
+      # 6. Verify AWS identity
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
+
+      # 7. Setup Terraform
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
 
-      # 5. Verify AWS credentials
-      - name: Verify AWS Identity
-        run: |
-          aws sts get-caller-identity
-        working-directory: ./terraform
-        env:
-          AWS_ACCESS_KEY_ID: ${{ env.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ env.AWS_SECRET_ACCESS_KEY }}
-
-      # 6. Initialize Terraform
+      # 8. Terraform initialization
       - name: Terraform Init
         run: terraform init
 
-      # 7. Validate Terraform configuration
+      # 9. Terraform validation
       - name: Terraform Validate
         run: terraform validate
 
-      # 8. Generate Terraform plan
+      # 10. Terraform plan
       - name: Terraform Plan
         run: terraform plan -out=tfplan
 
-      # 9. Apply infrastructure
+      # 11. Terraform apply
       - name: Terraform Apply
         run: terraform apply -auto-approve tfplan
