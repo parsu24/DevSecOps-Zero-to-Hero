@@ -21,7 +21,7 @@ jobs:
           url: http://3.80.65.85:8200
           role: gh-actions-role
           
-          jwtGithubAudience: https://github.com/parsu24/DevSecOps-Zero-to-Hero
+          jwtGithubAudience:  https://github.com/parsu24
           
           method: jwt
           secrets: |
