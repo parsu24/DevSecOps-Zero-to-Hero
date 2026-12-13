@@ -20,6 +20,9 @@ jobs:
         with:
           url: http://3.80.65.85:8200
           role: gh-actions-role
+          
+          jwtGithubAudience: https://github.com/parsu24/DevSecOps-Zero-to-Hero
+          
           method: jwt
           secrets: |
             aws/creds/terraform-role access_key | AWS_ACCESS_KEY_ID ;
